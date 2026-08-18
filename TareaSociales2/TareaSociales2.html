@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Línea de tiempo interactiva – Independencia de Centroamérica y anexión al Imperio mexicano</title>
+  <style>
+    :root {
+      --azul: #1a5f9e;
+      --azul-claro: #e8f4fc;
+      --verde: #2e7d4f;
+      --naranja: #e67e22;
+      --rojo: #c0392b;
+      --gris: #555;
+      --fondo: #f7f9fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--fondo);
+      color: #222;
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--azul), #0d3a66);
+      color: white;
+      padding: 28px 20px 32px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 1rem;
+      opacity: 0.9;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 0 16px;
+      position: relative;
+    }
+
+    /* Línea vertical */
+    .timeline {
+      position: relative;
+      padding-left: 40px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 18px;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(to bottom, var(--azul), var(--verde));
+      border-radius: 2px;
+    }
+
+    .event {
+      position: relative;
+      margin-bottom: 28px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .event:hover {
+      transform: translateX(4px);
+    }
+
+    .event-dot {
+      position: absolute;
+      left: -32px;
+      top: 14px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: white;
+      border: 4px solid var(--azul);
+      z-index: 2;
+      transition: all 0.25s;
+    }
+
+    .event.active .event-dot {
+      background: var(--azul);
+      transform: scale(1.2);
+      box-shadow: 0 0 0 6px rgba(26,95,158,0.25);
+    }
+
+    .event-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      border-left: 5px solid var(--azul);
+      transition: box-shadow 0.25s;
+    }
+
+    .event.active .event-card {
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    }
+
+    .event-date {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--azul);
+      margin-bottom: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .event-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 6px;
+    }
+
+    .event-summary {
+      font-size: 0.95rem;
+      color: var(--gris);
+    }
+
+    .event-details {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, margin-top 0.3s;
+      font-size: 0.93rem;
+      color: #333;
+    }
+
+    .event.active .event-details {
+      max-height: 500px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #ddd;
+    }
+
+    .event-details ul {
+      margin: 8px 0 0 18px;
+    }
+
+    .event-details li {
+      margin-bottom: 4px;
+    }
+
+    /* Colores por tipo */
+    .event.imperial .event-dot { border-color: var(--naranja); }
+    .event.imperial.active .event-dot { background: var(--naranja); box-shadow: 0 0 0 6px rgba(230,126,34,0.25); }
+    .event.imperial .event-card { border-left-color: var(--naranja); }
+    .event.imperial .event-date { color: var(--naranja); }
+
+    .event.republic .event-dot { border-color: var(--verde); }
+    .event.republic.active .event-dot { background: var(--verde); box-shadow: 0 0 0 6px rgba(46,125,79,0.25); }
+    .event.republic .event-card { border-left-color: var(--verde); }
+    .event.republic .event-date { color: var(--verde); }
+
+    .event.causa .event-dot { border-color: #8e44ad; }
+    .event.causa.active .event-dot { background: #8e44ad; box-shadow: 0 0 0 6px rgba(142,68,173,0.25); }
+    .event.causa .event-card { border-left-color: #8e44ad; }
+    .event.causa .event-date { color: #8e44ad; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      margin: 20px 0 30px;
+      font-size: 0.9rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid;
+    }
+
+    .legend-dot.azul { border-color: var(--azul); }
+    .legend-dot.naranja { border-color: var(--naranja); }
+    .legend-dot.verde { border-color: var(--verde); }
+    .legend-dot.morado { border-color: #8e44ad; }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 0.85rem;
+      color: #777;
+      padding: 0 16px;
+    }
+
+    /* Instrucciones */
+    .instructions {
+      background: var(--azul-claro);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+      text-align: center;
+      color: #1a4a7a;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.35rem; }
+      .timeline { padding-left: 32px; }
+      .event-dot { left: -26px; width: 18px; height: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>El proceso de Independencia de Centroamérica<br>y la anexión al Imperio mexicano</h1>
+    <p>Línea de tiempo interactiva · Unidad 3 · Semana 2</p>
+  </header>
+
+  <div class="container">
+    <div class="instructions">
+      <strong>Haz clic en cada evento</strong> para ver más detalles. Los colores indican el tipo de acontecimiento.
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot azul"></span> Independencia / generales</div>
+      <div class="legend-item"><span class="legend-dot morado"></span> Causas y antecedentes</div>
+      <div class="legend-item"><span class="legend-dot naranja"></span> Facción imperial / anexión</div>
+      <div class="legend-item"><span class="legend-dot verde"></span> Facción republicana / independencia absoluta</div>
+    </div>
+
+    <div class="timeline" id="timeline">
+
+      <!-- 1811 -->
+      <div class="event" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">5 de noviembre de 1811</div>
+          <div class="event-title">Primer Grito de Independencia en San Salvador</div>
+          <div class="event-summary">Insurrección liderada por José Matías Delgado, Manuel José Arce y los hermanos Aguilar.</div>
+          <div class="event-details">
+            <p>Se considera el primer movimiento independentista importante en la Capitanía General de Guatemala. Buscaba mayores libertades y el fin de abusos coloniales. Fue sofocado, pero marcó el inicio del proceso.</p>
+            <ul>
+              <li>También hubo insurrecciones en León (13 dic) y Granada (22 dic) el mismo año.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1820 -->
+      <div class="event causa" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">Enero de 1820</div>
+          <div class="event-title">Restablecimiento de la Constitución de Cádiz</div>
+          <div class="event-summary">El pronunciamiento de Riego en España obliga a Fernando VII a restaurar la Constitución de 1812.</div>
+          <div class="event-details">
+            <p>Este hecho tuvo un impacto directo en las colonias: restauró la libertad de prensa, permitió elecciones y debilitó el absolutismo. Facilitó los debates políticos en Centroamérica y alimentó las ideas independentistas.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Causas -->
+      <div class="event causa" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">1820 – 1821</div>
+          <div class="event-title">Principales causas del proceso independentista</div>
+          <div class="event-summary">Debates políticos, influencia externa, tensiones provinciales y temor a revueltas populares.</div>
+          <div class="event-details">
+            <ul>
+              <li><strong>Libertad de prensa y debates:</strong> Surgieron periódicos como <em>El Amigo de la Patria</em> y <em>El Editor Constitucional</em> donde se discutía la viabilidad de la independencia y los modelos de gobierno.</li>
+              <li><strong>Influencia de otros procesos:</strong> Noticias de Bolívar, San Martín, O’Higgins y el Plan de Iguala en México animaron a las élites locales.</li>
+              <li><strong>Tensiones entre provincias y élites:</strong> Rivalidades entre la ciudad de Guatemala y las provincias (especialmente El Salvador).</li>
+              <li><strong>Temor a las revueltas populares:</strong> Las élites temían movimientos indígenas y afrodescendientes como el de Miguel Hidalgo.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 15 sep 1821 -->
+      <div class="event" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">15 de septiembre de 1821</div>
+          <div class="event-title">Acta de Independencia de Centroamérica</div>
+          <div class="event-summary">Firma en el Palacio Nacional de Guatemala. Se declara la independencia de España.</div>
+          <div class="event-details">
+            <p>Una junta de notables (diputación provincial y ayuntamiento) proclamó la independencia. Gabino Gaínza presidió la reunión. Se convocó a un congreso para el 1 de marzo de 1822 que decidiría la forma de gobierno.</p>
+            <ul>
+              <li>Provincias que se sumaron en las semanas siguientes: El Salvador (21 sep), Honduras/Comayagua (28 sep), Nicaragua y Costa Rica (octubre).</li>
+              <li>Chiapas se independizó el 28 de agosto y se unió directamente a México.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Facción imperial -->
+      <div class="event imperial" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">Finales de 1821</div>
+          <div class="event-title">Facción pro-imperial (anexionista)</div>
+          <div class="event-summary">Defiende unirse a México bajo el Plan de Iguala y el Imperio de Iturbide.</div>
+          <div class="event-details">
+            <p>Liderada principalmente por la familia Aycinena y sectores de la élite guatemalteca (criollos, funcionarios y clero). Argumentaban que la unión con México protegía sus privilegios, garantizaba estabilidad y evitaba el caos de una república débil.</p>
+            <ul>
+              <li>Veían en el sistema monárquico constitucional una mejor opción que la república.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Facción republicana -->
+      <div class="event republic" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">Finales de 1821</div>
+          <div class="event-title">Facción republicana o liberal</div>
+          <div class="event-summary">Aboga por la independencia absoluta y una república federal.</div>
+          <div class="event-details">
+            <p>Liderada por figuras como Pedro Molina y José Francisco Barrundia. Se inspiraban en el modelo de Estados Unidos y rechazaban tanto la monarquía como la exclusividad de las élites guatemaltecas.</p>
+            <ul>
+              <li>En El Salvador destacaron José Matías Delgado y Manuel José Arce, quienes se opusieron a la anexión.</li>
+              <li>Defendían derechos individuales, constitución y gobierno representativo.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 ene 1822 -->
+      <div class="event imperial" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">5 de enero de 1822</div>
+          <div class="event-title">Anexión formal al Imperio mexicano</div>
+          <div class="event-summary">La Junta Provisional declara la unión de las provincias centroamericanas a México.</div>
+          <div class="event-details">
+            <p>Tras consultar a los ayuntamientos, los resultados aproximados fueron:</p>
+            <ul>
+              <li>104 votos a favor de la anexión</li>
+              <li>11 a favor con condiciones</li>
+              <li>32 se sometieron a cualquier resolución de la Junta</li>
+              <li>21 insistieron en que decidiera el Congreso</li>
+              <li>Solo San Salvador y San Vicente votaron en contra</li>
+            </ul>
+            <p>Se frustró la reunión prevista para el 1 de marzo de 1822 que debía definir la forma de gobierno propia.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Junio 1822 -->
+      <div class="event imperial" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">Junio de 1822</div>
+          <div class="event-title">Llegada de Vicente Filísola</div>
+          <div class="event-summary">El enviado de Iturbide toma el control militar y político de Centroamérica.</div>
+          <div class="event-details">
+            <p>Filísola ingresa a Guatemala con tropas mexicanas. Gabino Gaínza le entrega el mando. Se consolidó la anexión, aunque la resistencia continuó especialmente en El Salvador.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1823 -->
+      <div class="event republic" onclick="toggleEvent(this)">
+        <div class="event-dot"></div>
+        <div class="event-card">
+          <div class="event-date">Marzo – Julio de 1823</div>
+          <div class="event-title">Caída de Iturbide e Independencia Absoluta</div>
+          <div class="event-summary">El Imperio mexicano se derrumba y Centroamérica declara su independencia definitiva.</div>
+          <div class="event-details">
+            <ul>
+              <li><strong>19 de marzo de 1823:</strong> Abdica Agustín de Iturbide.</li>
+              <li><strong>24 de junio de 1823:</strong> Se instala la Asamblea Nacional Constituyente en Guatemala.</li>
+              <li><strong>1 de julio de 1823:</strong> Se proclama la Independencia Absoluta de España, México y cualquier otra potencia. Nacen las <strong>Provincias Unidas del Centro de América</strong>.</li>
+            </ul>
+            <p>Chiapas permaneció unida a México. El resto de provincias formaron la base de lo que después sería la República Federal de Centroamérica (1824).</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer>
+      Basado en los materiales de la Unidad 3 · Semana 2<br>
+      Fuentes históricas: Acta de Independencia (15 sep 1821), votaciones de anexión (ene 1822) y proclamación de 1823.
+    </footer>
+  </div>
+
+  <script>
+    function toggleEvent(el) {
+      // Cerrar todos los demás
+      document.querySelectorAll('.event').forEach(e => {
+        if (e !== el) e.classList.remove('active');
+      });
+      // Alternar el actual
+      el.classList.toggle('active');
+    }
+
+    // Abrir el primero por defecto
+    document.addEventListener('DOMContentLoaded', () => {
+      const first = document.querySelector('.event');
+      if (first) first.classList.add('active');
+    });
+  </script>
+</body>
+</html>
